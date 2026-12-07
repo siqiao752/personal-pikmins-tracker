@@ -644,7 +644,7 @@ let catPipelineSum = 0;
 let catTotalPikmins = 0;
 const cardsHtml = PIKMIN_TYPES.map(type => {
 totalSlots++;
-const key = ${cat.id}_${type.id};
+const key = `${cat.id}_${type.id}`;
 const itemStages = data[key] || {};
 const decorQty = itemStages.decor || 0;
 const pipelineSum = (itemStages.seedlings || 0) + (itemStages.pending || 0) + (itemStages.growing || 0) + (itemStages.gift || 0);
@@ -668,7 +668,7 @@ stageTotals[stage.id] += qty;
 typeStats[type.id][stage.id] += qty;
 return <div class="stage-row ${qty > 0 ? "active" : ""}"> <span class="stage-label">${stage.label}</span> <div class="counter"> <button class="secondary" onclick="updateStage('${key}', '${stage.id}', -1)">−</button> <span class="count-val">${qty}</span> <button onclick="updateStage('${key}', '${stage.id}', 1)">+</button> </div> </div>;
 }).join("");
-const gifPath = images/${cat.id}_${type.id}.gif;
+const gifPath = `images/${cat.id}_${type.id}.gif`;
 const onLoadHandler = staticGifMode ? "freezeGif(this)" : "";
 return <div class="${cardClass}"> <div class="card-top">  <img  src="${gifPath}"  alt="${type.name}"  class="pikmin-media" loading="lazy" onload="${onLoadHandler}" onerror="this.style.display='none'; this.nextElementSibling.style.display='none'; this.nextElementSibling.nextElementSibling.style.display='flex';" /> <canvas class="pikmin-media" style="display:none;"></canvas> <div class="icon-badge" style="display:none; background:${type.color}; color:${type.textColor}"> ${type.name[0]} </div> <div class="pikmin-name">${type.name}</div> </div> ${cardTotal > 0 ?×${cardTotal}: ""} </div> ${rowsHtml} </div>;
 }).join("");
