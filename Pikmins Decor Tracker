@@ -164,7 +164,7 @@ const CATEGORIES=[
 {id:'special_mitten',name:'Mitten',group:'Special',types:["red", "yellow", "blue", "white", "purple", "rock", "winged"]},
 {id:'special_spacesuit',name:'Koppaite Space Suit',group:'Special',types:["red", "yellow", "blue"]},
 {id:'special_first_anni_snack',name:'1st Anniversary Snack',group:'Special',types:["red", "yellow", "blue", "white", "purple", "rock", "winged"]},
-{id:'special_halloween_stained ',name:'Halloween: Stained Glass',group:'Special',types:ALL},
+{id:'special_halloween_stained',name:'Halloween: Stained Glass',group:'Special',types:ALL},
 {id:'special_halloween_light',name:'Halloween Light ',group:'Special',types:["red", "yellow", "blue", "white", "purple", "rock", "winged"]},
 {id:'special_halloween_treat',name:'Halloween Treat',group:'Special',types:["red", "yellow", "blue", "white", "purple", "rock", "winged"]},
 {id:'special_jack_lantern',name:'Jack-O-Lantern',group:'Special',types:["red", "yellow", "blue", "white", "purple", "rock", "winged"]},
