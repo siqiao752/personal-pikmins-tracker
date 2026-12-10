@@ -198,8 +198,43 @@ function matches(c,q){return !q||c.name.toLowerCase().includes(q)}function visib
 function totals(){let completed=0,total=0,slots=0;const byType=Object.fromEntries(TYPES.map(t=>[t.id,0]));CATEGORIES.forEach(c=>c.types.forEach(t=>{if(amount(c.id,t,'decor')>0)completed++;stagesForCategory(c).forEach(s=>{const n=amount(c.id,t,s.id);byType[t]+=n;total+=n});slots++}));return{completed,total,slots,byType}}function renderStats(){const v=totals(),pct=v.slots?Math.round(v.completed/v.slots*100):0;document.getElementById('stats').innerHTML=`<div class="stat"><span>Decor collected</span><strong>${v.completed} / ${v.slots}</strong></div><div class="stat"><span>Total Pikmin</span><strong>${v.total}</strong></div><div class="stat"><span>Completion</span><strong>${pct}%</strong></div>`;document.getElementById('progress-fill').style.width=pct+'%';document.getElementById('type-summary').innerHTML=TYPES.map(t=>`<div class="type-summary-item"><span class="type-dot" style="background:${t.color}"></span><span>${t.name}</span><strong>${v.byType[t.id]}</strong></div>`).join('')}
 function renderPikminGrid(c){return `<div class="pikmin-grid">${c.types.map(id=>TYPES.find(t=>t.id===id)).filter(Boolean).map(t=>`<div class="pikmin"><div class="pikmin-name"><i class="dot" style="background:${t.color}"></i>${t.name}</div>${stagesForCategory(c).map(s=>`<div class="stage"><span>${s.icon} ${s.label}</span><div class="stepper"><button aria-label="Decrease ${t.name} ${s.label} for ${c.name}" onclick="setAmount('${c.id}','${t.id}','${s.id}',-1)">−</button><span class="qty">${amount(c.id,t.id,s.id)}</span><button aria-label="Increase ${t.name} ${s.label} for ${c.name}" onclick="setAmount('${c.id}','${t.id}','${s.id}',1)">+</button></div></div>`).join('')}</div>`).join('')}</div>`}
 
-function renderCategory(c,nested=false){const children=CATEGORIES.filter(ch=>ch.parent===c.id),done=c.types.filter(id=>amount(c.id,id,'decor')>0).length,childDone=children.reduce((sum,ch)=>sum+ch.types.filter(id=>amount(ch.id,id,'decor')>0).length,0),childSlots=children.reduce((sum,ch)=>sum+ch.types.length,0),open=!collapsed[c.id],emoji=c.emoji?`<span class="category-emoji">${c.emoji}</span>`:'';return `<article class="category ${nested?'nested-category':''}"><button class="category-toggle" type="button" aria-expanded="${open}" aria-controls="body-${c.id}" onclick="toggleCategory('${c.id}')"><span class="category-title">${emoji}${c.name}</span><span class="category-meta"><span>${done+childDone} / ${c.types.length+childSlots} decor</span><span class="chevron" aria-hidden="true">⌄</span></span></button><div class="category-body" id="body-${c.id}" ${open?'':'hidden'}>${c.types.length?renderPikminGrid(c):''}${children.map(ch=>renderCategory(ch,true)).join('')}</div></article>`}
+function categoryPikminTotal(c){
+  const ownTotal=c.types.reduce((sum,typeId)=>
+    sum+stagesForCategory(c).reduce((stageSum,stage)=>
+      stageSum+amount(c.id,typeId,stage.id),0),0);
+
+  const children=CATEGORIES.filter(ch=>ch.parent===c.id);
+  return ownTotal+children.reduce((sum,ch)=>
+    sum+categoryPikminTotal(ch),0);
+}
+
+function renderCategory(c,nested=false){
+  const children=CATEGORIES.filter(ch=>ch.parent===c.id),
+    done=c.types.filter(id=>amount(c.id,id,'decor')>0).length,
+    childDone=children.reduce((sum,ch)=>sum+ch.types.filter(id=>amount(ch.id,id,'decor')>0).length,0),
+    childSlots=children.reduce((sum,ch)=>sum+ch.types.length,0),
+    total=categoryPikminTotal(c),
+    open=!collapsed[c.id],
+    emoji=c.emoji?`<span class="category-emoji">${c.emoji}</span>`:'';
+
+  return `<article class="category ${nested?'nested-category':''}">
+    <button class="category-toggle" type="button"
+      aria-expanded="${open}" aria-controls="body-${c.id}"
+      onclick="toggleCategory('${c.id}')">
+      <span class="category-title">${emoji}${c.name}</span>
+      <span class="category-meta">
+        <span>${total} Pikmin</span>
+        <span>${done+childDone} / ${c.types.length+childSlots} decor</span>
+        <span class="chevron" aria-hidden="true">⌄</span>
+      </span>
+    </button>
+    <div class="category-body" id="body-${c.id}" ${open?'':'hidden'}>
+      ${c.types.length?renderPikminGrid(c):''}
+      ${children.map(ch=>renderCategory(ch,true)).join('')}
+    </div>
+  </article>`;
+}
 
 function render(){renderStats();document.getElementById('regular-count').textContent=CATEGORIES.filter(c=>c.group==='Regular'&&!c.parent).length;document.getElementById('special-count').textContent=CATEGORIES.filter(c=>c.group==='Special'&&!c.parent).length;const q=document.getElementById('search').value.trim().toLowerCase(),list=visibleCategories(),root=document.getElementById('categories');if(!list.length){root.innerHTML='<div class="empty">No categories match your search.</div>';document.getElementById('toggle-all').textContent='Expand all';return}document.getElementById('toggle-all').textContent=list.some(c=>!collapsed[c.id])?'Collapse all':'Expand all';root.innerHTML=list.map(c=>{if(!q)return renderCategory(c);const children=CATEGORIES.filter(ch=>ch.parent===c.id&&matches(ch,q));return children.length&&!matches(c,q)?renderCategory({...c,children},false):renderCategory(c)}).join('')}
 document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{activeGroup=tab.dataset.group;document.querySelectorAll('.tab').forEach(i=>i.classList.toggle('active',i===tab));render()});document.getElementById('search').oninput=render;document.getElementById('toggle-all').onclick=toggleAll;document.getElementById('refresh').onclick=()=>window.location.reload();document.getElementById('export').onclick=()=>{const b=new Blob([JSON.stringify({counts:data,collapsed},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='pikmin-decor-tracker-save.json';a.click();URL.revokeObjectURL(u)};document.getElementById('import').onclick=()=>document.getElementById('file').click();document.getElementById('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||typeof x!=='object'||Array.isArray(x))throw Error();if(x.counts&&typeof x.counts==='object'){data=x.counts;collapsed=x.collapsed||{}}else data=x;saveCounts();saveCollapse();render()}catch{alert('Invalid save file')}};r.readAsText(f);e.target.value=''};const scrollTop=document.getElementById('scroll-top');window.addEventListener('scroll',()=>scrollTop.classList.toggle('visible',window.scrollY>320),{passive:true});scrollTop.onclick=()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});render();
-</script></body></html>
+</script></body></html>]
