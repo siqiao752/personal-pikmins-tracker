@@ -199,8 +199,10 @@ function totals(){let completed=0,total=0,slots=0;const byType=Object.fromEntrie
 function renderPikminGrid(c){return `<div class="pikmin-grid">${c.types.map(id=>TYPES.find(t=>t.id===id)).filter(Boolean).map(t=>`<div class="pikmin"><div class="pikmin-name"><i class="dot" style="background:${t.color}"></i>${t.name}</div>${stagesForCategory(c).map(s=>`<div class="stage"><span>${s.icon} ${s.label}</span><div class="stepper"><button aria-label="Decrease ${t.name} ${s.label} for ${c.name}" onclick="setAmount('${c.id}','${t.id}','${s.id}',-1)">−</button><span class="qty">${amount(c.id,t.id,s.id)}</span><button aria-label="Increase ${t.name} ${s.label} for ${c.name}" onclick="setAmount('${c.id}','${t.id}','${s.id}',1)">+</button></div></div>`).join('')}</div>`).join('')}</div>`}
 
 function categoryPikminTotal(c){
+  const stages=stagesForCategory(c).filter(stage=>stage.id!=='seedlings');
+
   const ownTotal=c.types.reduce((sum,typeId)=>
-    sum+stagesForCategory(c).reduce((stageSum,stage)=>
+    sum+stages.reduce((stageSum,stage)=>
       stageSum+amount(c.id,typeId,stage.id),0),0);
 
   const children=CATEGORIES.filter(ch=>ch.parent===c.id);
